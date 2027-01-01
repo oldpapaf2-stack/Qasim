@@ -1,0 +1,339 @@
+# This is a basic workflow to help you get started with Actions
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>iPixel Launcher</title>
+<style>
+  :root {
+    --accent: #6750A4;
+    --accent-soft: #EADDFF;
+    --bg-wall: linear-gradient(160deg, #1b1440 0%, #3b1d5e 45%, #0f2942 100%);
+    --glass: rgba(255, 255, 255, 0.16);
+    --glass-strong: rgba(20, 20, 28, 0.72);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.72);
+    --radius-icon: 22px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #000; color: var(--text);
+  }
+  #phone {
+    position: relative; width: 100%; height: 100%; max-width: 460px; margin: 0 auto;
+    background: var(--bg-wall); overflow: hidden; transition: background 0.35s ease;
+  }
+  #status-bar {
+    position: relative; z-index: 50; height: 42px; padding: 10px 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .island {
+    background: #000; color: #fff; padding: 5px 14px; border-radius: 999px;
+    font-size: 11px; letter-spacing: 0.3px;
+  }
+  .screen {
+    position: absolute; inset: 0; padding-top: 52px;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  }
+  .hidden-down { transform: translateY(100%); opacity: 0; pointer-events: none; }
+  .hidden-up { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+
+  /* Lock Screen */
+  #lock-screen { display: flex; flex-direction: column; align-items: center; z-index: 30; }
+  .pixel-glance {
+    margin-top: 8px; background: var(--glass); backdrop-filter: blur(16px);
+    padding: 6px 14px; border-radius: 999px; font-size: 12px;
+  }
+  .ios-clock { font-size: 74px; font-weight: 700; line-height: 1; margin-top: 10px; letter-spacing: -2px; }
+  .lock-notif {
+    width: calc(100% - 32px); margin-top: 22px; background: var(--glass);
+    backdrop-filter: blur(18px); border-radius: 20px; padding: 14px; font-size: 13px;
+  }
+  .lock-notif strong { display: block; margin-bottom: 3px; }
+  .lock-bottom {
+    margin-top: auto; width: 100%; padding: 0 36px 34px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .circle-btn {
+    width: 48px; height: 48px; border-radius: 50%; background: var(--glass);
+    backdrop-filter: blur(14px); border: none; color: #fff; font-size: 20px; cursor: pointer;
+  }
+  .unlock-pill {
+    padding: 12px 24px; border-radius: 999px; background: #fff; color: #111;
+    border: none; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+
+  /* Home Screen */
+  #home-screen { display: flex; flex-direction: column; z-index: 10; }
+  .pages-wrap { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .pages-wrap::-webkit-scrollbar { display: none; }
+  .page { min-width: 100%; scroll-snap-align: start; padding: 16px 20px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 14px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+  .icon {
+    width: 60px; height: 60px; border-radius: var(--radius-icon);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+  }
+  .app span { font-size: 11px; font-weight: 500; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+
+  .pixel-search {
+    margin: 0 18px 12px; height: 48px; border-radius: 999px;
+    background: var(--accent-soft); color: #1d192b;
+    display: flex; align-items: center; padding: 0 18px; gap: 10px; font-size: 14px; font-weight: 500;
+  }
+  .dock {
+    margin: 0 14px 22px; padding: 12px 14px; border-radius: 30px;
+    background: var(--glass); backdrop-filter: blur(22px);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+
+  /* Shade / Control Center */
+  #shade {
+    position: absolute; inset: 0; z-index: 40; padding: 56px 18px 24px;
+    background: var(--glass-strong); backdrop-filter: blur(26px);
+    transition: transform 0.3s ease;
+  }
+  #shade.closed { transform: translateY(-100%); pointer-events: none; }
+  .qs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .qs {
+    padding: 14px; border-radius: 22px; background: rgba(255,255,255,0.14);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .qs.active { background: var(--accent); }
+  .slider-box {
+    background: rgba(255,255,255,0.14); border-radius: 999px; padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .slider-box input { width: 100%; accent-color: #fff; }
+  .notif-card {
+    background: rgba(255,255,255,0.14); border-radius: 18px; padding: 13px;
+    margin-bottom: 10px; font-size: 13px;
+  }
+  .close-shade {
+    width: 100%; margin-top: 12px; padding: 12px; border: none; border-radius: 999px;
+    background: #fff; color: #111; font-weight: 700; cursor: pointer;
+  }
+
+  /* App Modal */
+  #app-view {
+    position: absolute; inset: 0; z-index: 45; background: #121216;
+    padding: 60px 20px 24px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .btn {
+    padding: 12px 16px; border: none; border-radius: 14px;
+    background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input.note-in {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #333;
+    background: #1d1d24; color: #fff; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div id="phone">
+  <div id="status-bar" onclick="toggleShade()">
+    <span id="sb-time">6:50</span>
+    <div class="island">iPixel OS</div>
+    <span>5G 100%</span>
+  </div>
+
+  <!-- Lock Screen -->
+  <div id="lock-screen" class="screen">
+    <div class="pixel-glance">Fri, Jan 1 · 18°C Lahore</div>
+    <div class="ios-clock" id="lock-clock">6:50</div>
+    <div class="lock-notif">
+      <strong>Messages</strong>
+      Hybrid iOS + Pixel launcher ready.
+    </div>
+    <div class="lock-bottom">
+      <button class="circle-btn" onclick="flash()">🔦</button>
+      <button class="unlock-pill" onclick="unlock()">Unlock</button>
+      <button class="circle-btn" onclick="openApp('Camera')">📷</button>
+    </div>
+  </div>
+
+  <!-- Home Screen -->
+  <div id="home-screen" class="screen hidden-down">
+    <div class="pages-wrap">
+      <div class="page">
+        <div class="grid" id="grid-1"></div>
+      </div>
+      <div class="page">
+        <div class="grid" id="grid-2"></div>
+      </div>
+    </div>
+    <div class="pixel-search" onclick="openApp('Search')">🔍 Search apps & web</div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <!-- Notification / Control Shade -->
+  <div id="shade" class="closed">
+    <div class="qs-grid">
+      <div class="qs active" onclick="this.classList.toggle('active')">Wi-Fi</div>
+      <div class="qs active" onclick="this.classList.toggle('active')">Bluetooth</div>
+      <div class="qs" onclick="this.classList.toggle('active')">Do Not Disturb</div>
+      <div class="qs" onclick="lock()">Lock Screen</div>
+    </div>
+    <div class="slider-box">
+      <span>☀️</span>
+      <input type="range" min="35" max="100" value="100" oninput="setBright(this.value)">
+    </div>
+    <div class="notif-card"><strong>System UI</strong>Swipe down again or tap Close.</div>
+    <div class="notif-card"><strong>Music</strong>Now Playing · Hybrid Mix</div>
+    <button class="close-shade" onclick="toggleShade()">Close</button>
+  </div>
+
+  <!-- App View -->
+  <div id="app-view" class="hidden-down">
+    <h2 id="app-title">App</h2>
+    <div id="app-body"></div>
+    <button class="btn" style="margin-top:auto;background:#2b2b36" onclick="closeApp()">Home</button>
+  </div>
+</div>
+
+<script>
+const apps1 = [
+  { name: 'Settings', icon: '⚙️', bg: '#4a4e69' },
+  { name: 'Camera', icon: '📷', bg: '#22223b' },
+  { name: 'Photos', icon: '🖼️', bg: '#f4a261' },
+  { name: 'Notes', icon: '📝', bg: '#e9c46a' },
+  { name: 'Clock', icon: '⏰', bg: '#264653' },
+  { name: 'Music', icon: '🎵', bg: '#e76f51' },
+  { name: 'Maps', icon: '🗺️', bg: '#2a9d8f' },
+  { name: 'Files', icon: '📁', bg: '#3a86ff' }
+];
+const apps2 = [
+  { name: 'Weather', icon: '⛅', bg: '#00b4d8' },
+  { name: 'Calculator', icon: '🧮', bg: '#6d597a' },
+  { name: 'Browser', icon: '🌐', bg: '#4361ee' },
+  { name: 'Terminal', icon: '>_', bg: '#111827' }
+];
+const dockApps = [
+  { name: 'Phone', icon: '📞', bg: '#2ecc71' },
+  { name: 'Messages', icon: '💬', bg: '#3498db' },
+  { name: 'Browser', icon: '🌐', bg: '#4361ee' },
+  { name: 'Settings', icon: '⚙️', bg: '#4a4e69' }
+];
+
+function renderGrid(elId, list) {
+  const el = document.getElementById(elId);
+  el.innerHTML = list.map(a => `
+    <div class="app" onclick="openApp('${a.name}')">
+      <div class="icon" style="background:${a.bg}">${a.icon}</div>
+      <span>${a.name}</span>
+    </div>
+  `).join('');
+}
+renderGrid('grid-1', apps1);
+renderGrid('grid-2', apps2);
+renderGrid('dock', dockApps);
+
+function updateClock() {
+  const now = new Date();
+  const t = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  document.getElementById('sb-time').textContent = t;
+  document.getElementById('lock-clock').textContent = t;
+}
+updateClock();
+setInterval(updateClock, 15000);
+
+function unlock() {
+  document.getElementById('lock-screen').classList.add('hidden-up');
+  document.getElementById('home-screen').classList.remove('hidden-down');
+}
+function lock() {
+  document.getElementById('shade').classList.add('closed');
+  closeApp();
+  document.getElementById('home-screen').classList.add('hidden-down');
+  document.getElementById('lock-screen').classList.remove('hidden-up');
+}
+function toggleShade() {
+  document.getElementById('shade').classList.toggle('closed');
+}
+function setBright(v) {
+  document.getElementById('phone').style.filter = `brightness(${v}%)`;
+}
+function flash() {
+  const p = document.getElementById('phone');
+  p.style.boxShadow = p.style.boxShadow ? '' : 'inset 0 0 0 999px rgba(255,255,255,0.28)';
+}
+function setAccent(hex, soft) {
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-soft', soft);
+}
+function setWall(grad) {
+  document.documentElement.style.setProperty('--bg-wall', grad);
+}
+function openApp(name) {
+  document.getElementById('app-title').textContent = name;
+  const body = document.getElementById('app-body');
+  if (name === 'Settings') {
+    body.innerHTML = `
+      <p style="margin-bottom:8px">Material You Accent</p>
+      <div class="row" style="margin-bottom:16px">
+        <button class="btn" onclick="setAccent('#6750A4','#EADDFF')">Purple</button>
+        <button class="btn" onclick="setAccent('#006A6A','#BCEBEB')">Teal</button>
+        <button class="btn" onclick="setAccent('#B3261E','#F9DEDC')">Red</button>
+      </div>
+      <p style="margin-bottom:8px">Wallpaper</p>
+      <div class="row">
+        <button class="btn" onclick="setWall('linear-gradient(160deg,#1b1440,#3b1d5e,#0f2942)')">Aurora</button>
+        <button class="btn" onclick="setWall('linear-gradient(160deg,#0f2027,#203a43,#2c5364)')">Ocean</button>
+        <button class="btn" onclick="setWall('linear-gradient(160deg,#23074d,#cc5333)')">Sunset</button>
+      </div>
+    `;
+  } else if (name === 'Notes') {
+    body.innerHTML = `<input class="note-in" placeholder="Write a note..." value="${localStorage.getItem('note')||''}" oninput="localStorage.setItem('note',this.value)">`;
+  } else {
+    body.innerHTML = `<p style="color:#aaa">${name} module loaded.</p>`;
+  }
+  document.getElementById('app-view').classList.remove('hidden-down');
+}
+function closeApp() {
+  document.getElementById('app-view').classList.add('hidden-down');
+}
+</script>
+</body>
+</html>
+
+
+name: CI
+
+# Controls when the workflow will run
+on:
+  # Triggers the workflow on push or pull request events but only for the "main" branch
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # This workflow contains a single job called "build"
+  build:
+    # The type of runner that the job will run on
+    runs-on: ubuntu-latest
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - uses: actions/checkout@v4
+
+      # Runs a single command using the runners shell
+      - name: Run a one-line script
+        run: echo Hello, world!
+
+      # Runs a set of commands using the runners shell
+      - name: Run a multi-line script
+        run: |
+          echo Add other actions to build,
+          echo test, and deploy your project.
